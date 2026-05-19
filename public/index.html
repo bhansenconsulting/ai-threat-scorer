@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Competitive Threat Scorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0f172a;
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 20px;
+      line-height: 1.5;
+    }
+    .card {
+      background: #ffffff;
+      max-width: 680px;
+      width: 100%;
+      border-radius: 14px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: #475569;
+      font-size: 15px;
+      margin-bottom: 28px;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+      font-family: inherit;
+      font-size: 15px;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus { border-color: #0f172a; }
+    button {
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    button:hover:not(:disabled) { background: #1e293b; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .error {
+      color: #b91c1c;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-top: 14px;
+      display: none;
+    }
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 22px;
+      color: #475569;
+      font-size: 14px;
+    }
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid #e2e8f0;
+      border-top-color: #0f172a;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .result { display: none; margin-top: 28px; }
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .company-name { font-size: 22px; font-weight: 700; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .badge.green { background: #dcfce7; color: #166534; }
+    .badge.amber { background: #fef3c7; color: #92400e; }
+    .badge.red   { background: #fee2e2; color: #991b1b; }
+
+    .overall {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .overall .score { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; }
+    .overall .of { color: #64748b; font-size: 18px; font-weight: 500; }
+
+    .overall-bar {
+      height: 10px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 26px;
+    }
+    .overall-bar .fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .dimensions { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+    .dim-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 200px 1fr 44px;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: default;
+      transition: background 0.15s;
+    }
+    .dim-row:hover { background: #f8fafc; }
+    .dim-label { font-size: 14px; font-weight: 500; color: #1e293b; }
+    .dim-bar {
+      height: 8px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .dim-bar .fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+    .dim-score { font-size: 14px; font-weight: 600; text-align: right; color: #0f172a; }
+
+    .tooltip {
+      position: absolute;
+      bottom: calc(100% + 4px);
+      left: 12px;
+      right: 12px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+      z-index: 5;
+    }
+    .dim-row:hover .tooltip { opacity: 1; }
+
+    .summary { font-size: 14.5px; color: #334155; margin-bottom: 14px; }
+    .implication {
+      font-size: 14.5px;
+      color: #475569;
+      font-style: italic;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border-left: 3px solid #cbd5e1;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 22px;
+    }
+
+    .footer-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot.green { background: #22c55e; }
+    .dot.amber { background: #f59e0b; }
+    .dot.red   { background: #ef4444; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>AI Competitive Threat Scorer</h1>
+    <p class="subtitle">Assess how AI disruption is threatening your customers' own businesses — and flag renewal risk before it surprises you.</p>
+
+    <form id="score-form">
+      <div class="input-row">
+        <input id="url-input" type="text" placeholder="Enter company URL, e.g. hubspot.com" autocomplete="off" />
+        <button id="submit-btn" type="submit">Score this company</button>
+      </div>
+      <div id="error" class="error"></div>
+      <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <span id="loading-text">Researching...</span>
+      </div>
+    </form>
+
+    <section id="result" class="result">
+      <div class="result-header">
+        <div class="company-name" id="company-name"></div>
+        <div class="badge" id="risk-badge"></div>
+      </div>
+      <div class="overall">
+        <span class="score" id="overall-score"></span>
+        <span class="of">/ 100</span>
+      </div>
+      <div class="overall-bar"><div class="fill" id="overall-fill"></div></div>
+
+      <div class="dimensions" id="dimensions"></div>
+
+      <p class="summary" id="threat-summary"></p>
+      <p class="implication" id="renewal-implication"></p>
+
+      <div class="footer-strip">
+        <div class="dot" id="footer-dot"></div>
+        <span id="footer-text"></span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('score-form');
+    const urlInput = document.getElementById('url-input');
+    const submitBtn = document.getElementById('submit-btn');
+    const errorEl = document.getElementById('error');
+    const loadingEl = document.getElementById('loading');
+    const loadingText = document.getElementById('loading-text');
+    const resultEl = document.getElementById('result');
+
+    function colorFor(score) {
+      if (score >= 70) return '#22c55e';
+      if (score >= 40) return '#f59e0b';
+      return '#ef4444';
+    }
+    function tierFor(score) {
+      if (score >= 70) return 'green';
+      if (score >= 40) return 'amber';
+      return 'red';
+    }
+    function tierLabel(tier) {
+      if (tier === 'green') return 'Resilient';
+      if (tier === 'amber') return 'Exposed';
+      return 'At Risk';
+    }
+
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.style.display = 'block';
+    }
+    function clearError() {
+      errorEl.style.display = 'none';
+      errorEl.textContent = '';
+    }
+
+    function render(data) {
+      document.getElementById('company-name').textContent = data.company_name || data.domain || '';
+
+      const tier = (data.risk_tier || tierFor(data.overall_score)).toLowerCase();
+      const badge = document.getElementById('risk-badge');
+      badge.className = 'badge ' + tier;
+      badge.textContent = tierLabel(tier);
+
+      const score = Math.max(0, Math.min(100, Number(data.overall_score) || 0));
+      document.getElementById('overall-score').textContent = score;
+      const overallFill = document.getElementById('overall-fill');
+      overallFill.style.width = score + '%';
+      overallFill.style.background = colorFor(score);
+
+      const dimsEl = document.getElementById('dimensions');
+      dimsEl.innerHTML = '';
+      (data.dimensions || []).forEach(d => {
+        const s = Math.max(0, Math.min(100, Number(d.score) || 0));
+        const row = document.createElement('div');
+        row.className = 'dim-row';
+        row.innerHTML = `
+          <div class="dim-label"></div>
+          <div class="dim-bar"><div class="fill"></div></div>
+          <div class="dim-score"></div>
+          <div class="tooltip"></div>
+        `;
+        row.querySelector('.dim-label').textContent = d.label || '';
+        row.querySelector('.dim-score').textContent = s;
+        const fill = row.querySelector('.dim-bar .fill');
+        fill.style.width = s + '%';
+        fill.style.background = colorFor(s);
+        row.querySelector('.tooltip').textContent = d.note || '';
+        dimsEl.appendChild(row);
+      });
+
+      document.getElementById('threat-summary').textContent = data.threat_summary || '';
+      document.getElementById('renewal-implication').textContent = data.renewal_implication || '';
+
+      const footerDot = document.getElementById('footer-dot');
+      footerDot.className = 'dot ' + tier;
+      document.getElementById('footer-text').textContent = 'Renewal confidence: ' + tierLabel(tier);
+
+      resultEl.style.display = 'block';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError();
+      const url = urlInput.value.trim();
+      if (!url) {
+        showError('Please enter a company URL.');
+        return;
+      }
+
+      resultEl.style.display = 'none';
+      loadingText.textContent = `Researching ${url}...`;
+      loadingEl.style.display = 'flex';
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || `Request failed (${res.status})`);
+        }
+        render(data);
+      } catch (err) {
+        showError(err.message || 'Something went wrong scoring this company.');
+      } finally {
+        loadingEl.style.display = 'none';
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
