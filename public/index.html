@@ -213,6 +213,43 @@
     .dot.green { background: #22c55e; }
     .dot.amber { background: #f59e0b; }
     .dot.red   { background: #ef4444; }
+
+    .contact {
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .contact h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 14px;
+      letter-spacing: -0.01em;
+    }
+    .contact-row {
+      display: flex;
+      gap: 10px;
+    }
+    input[type="email"] {
+      flex: 1;
+      font-family: inherit;
+      font-size: 15px;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="email"]:focus { border-color: #0f172a; }
+    .contact-confirm {
+      display: none;
+      font-size: 14.5px;
+      color: #166534;
+      background: #dcfce7;
+      border: 1px solid #bbf7d0;
+      padding: 12px 14px;
+      border-radius: 8px;
+    }
   </style>
 </head>
 <body>
@@ -251,6 +288,17 @@
       <div class="footer-strip">
         <div class="dot" id="footer-dot"></div>
         <span id="footer-text"></span>
+      </div>
+
+      <div class="contact">
+        <form id="contact-form" action="https://formspree.io/f/xnjrpkg" method="POST">
+          <h3>Want to talk through what this means for your book of business?</h3>
+          <div class="contact-row">
+            <input id="contact-email" type="email" name="email" placeholder="your@email.com" required />
+            <button type="submit">Get in touch</button>
+          </div>
+        </form>
+        <div id="contact-confirm" class="contact-confirm">Thanks — I'll be in touch soon.</div>
       </div>
     </section>
   </main>
@@ -333,6 +381,28 @@
 
       resultEl.style.display = 'block';
     }
+
+    const contactForm = document.getElementById('contact-form');
+    const contactConfirm = document.getElementById('contact-confirm');
+    const contactEmail = document.getElementById('contact-email');
+
+    contactForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch(contactForm.action, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+          body: new FormData(contactForm)
+        });
+        if (!res.ok) throw new Error('Submission failed');
+        contactForm.style.display = 'none';
+        contactConfirm.style.display = 'block';
+      } catch (err) {
+        contactEmail.setCustomValidity('Could not send — please try again.');
+        contactEmail.reportValidity();
+        setTimeout(() => contactEmail.setCustomValidity(''), 2000);
+      }
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
